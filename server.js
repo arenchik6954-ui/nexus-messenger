@@ -1,7 +1,7 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
-const fs = require('fs'); // Подключаем файловую систему
+const fs = require('fs');
 const path = require('path');
 
 const app = express();
@@ -10,10 +10,9 @@ const io = new Server(server);
 
 app.use(express.static(__dirname));
 
-// Путь к файлу истории
 const HISTORY_FILE = path.join(__dirname, 'history.json');
+const MESSAGE_COOLDOWN_MS = 1000;
 
-// Загружаем историю из файла при старте (если файл есть)
 let history = {};
 if (fs.existsSync(HISTORY_FILE)) {
   try {
@@ -26,7 +25,6 @@ if (fs.existsSync(HISTORY_FILE)) {
   }
 }
 
-// Функция сохранения истории в файл
 function saveHistory() {
   try {
     fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2), 'utf-8');
@@ -37,6 +35,7 @@ function saveHistory() {
 
 io.on('connection', (socket) => {
   console.log('Подключился:', socket.id);
+  socket.data.lastMsgTime = 0;
 
   socket.on('join', ({ name, room }) => {
     if (socket.data.room) {
@@ -51,7 +50,6 @@ io.on('connection', (socket) => {
     socket.data.room = room;
     socket.join(room);
 
-    // Отправляем историю новому участнику
     socket.emit('history', history[room] || []);
 
     io.to(room).emit('system', {
@@ -64,11 +62,20 @@ io.on('connection', (socket) => {
 
   socket.on('chat message', (text) => {
     const room = socket.data.room;
-    if (!room) return;
+    if (!room || typeof text !== 'string') return;
+
+    const cleanText = text.trim();
+    if (!cleanText) return;
+
+    const now = Date.now();
+    if (now - (socket.data.lastMsgTime || 0) < MESSAGE_COOLDOWN_MS) {
+      return;
+    }
+    socket.data.lastMsgTime = now;
 
     const msg = {
       name: socket.data.name,
-      text,
+      text: cleanText,
       time: nowTime(),
       id: socket.id
     };
@@ -76,10 +83,8 @@ io.on('connection', (socket) => {
     if (!history[room]) history[room] = [];
     history[room].push(msg);
 
-    // Ограничиваем историю 200 сообщениями (чтобы файл не разрастался до гигабайтов)
     if (history[room].length > 200) history[room].shift();
 
-    // СОХРАНЯЕМ В ФАЙЛ!
     saveHistory();
 
     io.to(room).emit('chat message', msg);
@@ -123,7 +128,6 @@ function nowTime() {
     d.getMinutes().toString().padStart(2, '0');
 }
 
-// ⚠️ ВАЖНО: На Render порт выдается динамически через переменную окружения
 const PORT = process.env.PORT || 3000;
 
 server.listen(PORT, '0.0.0.0', () => {
