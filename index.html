@@ -21,7 +21,6 @@
       --text: #e5e5e5;
       --text-muted: #888;
       --accent: #c4a7ff;
-      /* Тот самый нежно-фиолетовый из скрина */
       --accent-glow: rgba(196, 167, 255, 0.15);
     }
 
@@ -34,11 +33,9 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      /* Легкий градиент на фоне, как на скрине */
       background-image: radial-gradient(circle at 50% 0%, #1a1525 0%, var(--bg) 50%);
     }
 
-    /* Кастомный скроллбар */
     ::-webkit-scrollbar {
       width: 6px;
     }
@@ -190,7 +187,6 @@
         opacity: 0;
         transform: translateY(20px) scale(0.98);
       }
-
       to {
         opacity: 1;
         transform: translateY(0) scale(1);
@@ -210,7 +206,7 @@
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: space-between; /* Чтобы разнести инфо и кнопку */
       background: rgba(15, 15, 19, 0.8);
       backdrop-filter: blur(10px);
     }
@@ -257,6 +253,26 @@
       box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
     }
 
+    /* Кнопка выхода */
+    .leave-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.3s;
+    }
+
+    .leave-btn:hover {
+      background: rgba(239, 68, 68, 0.1);
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
     /* Область сообщений */
     .messages {
       flex: 1;
@@ -283,7 +299,6 @@
         opacity: 0;
         transform: translateY(15px);
       }
-
       to {
         opacity: 1;
         transform: translateY(0);
@@ -374,14 +389,10 @@
     }
 
     @keyframes bounce {
-
-      0%,
-      60%,
-      100% {
+      0%, 60%, 100% {
         transform: translateY(0);
         opacity: 0.4;
       }
-
       30% {
         transform: translateY(-4px);
         opacity: 1;
@@ -447,11 +458,14 @@
         border-radius: 0;
         border: none;
       }
-
       .chat-header,
       .messages,
       .input-bar {
         padding: 20px;
+      }
+      .leave-btn {
+        padding: 8px 12px;
+        font-size: 12px;
       }
     }
   </style>
@@ -490,6 +504,8 @@
             <div class="status" id="online">Загрузка узлов...</div>
           </div>
         </div>
+        <!-- НОВАЯ КНОПКА ВЫХОДА -->
+        <button class="leave-btn" id="leaveBtn">Выйти</button>
       </div>
 
       <div class="messages" id="messages"></div>
@@ -550,6 +566,17 @@
     nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
     roomInput.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 
+    // ==== ВЫХОД ИЗ КОМНАТЫ ====
+    document.getElementById('leaveBtn').onclick = () => {
+      if (confirm('Ты уверен, что хочешь выйти из канала?')) {
+        // Очищаем память устройства, чтобы при обновлении страницы не было автовхода
+        localStorage.removeItem('nexus_name');
+        localStorage.removeItem('nexus_room');
+        
+        // Перезагружаем страницу
+        window.location.reload();
+      }
+    };
 
     // ==== УВЕДОМЛЕНИЯ ====
     const notifBtn = document.getElementById('notifBtn');
@@ -574,7 +601,6 @@
         new Notification(title, { body: body });
       }
     }
-
 
     // ==== ЧАТ ====
     socket.on('history', (msgs) => {
@@ -646,5 +672,4 @@
     }
   </script>
 </body>
-
 </html>
